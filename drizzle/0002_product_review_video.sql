@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `reviewVideoUrl` varchar(2048) DEFAULT '' NOT NULL;

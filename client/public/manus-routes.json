@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"NOIZY CHEAT Store"},{"path":"/product/:slug","title":"Product details"},{"path":"/account","title":"Customer account"},{"path":"/admin2010","title":"Store Admin"},{"path":"/404","title":"Not found"}]}

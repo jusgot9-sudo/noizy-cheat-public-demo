@@ -1,0 +1,21 @@
+# Architecture notes
+
+The storefront uses React, Vite, Tailwind CSS, wouter, tRPC, and a server-side Express runtime. Public storefront routes remain separate from the direct `/admin2010` route; admin procedures resolve the authenticated user through `resolveAdmin` and enforce owner/admin/staff permissions before reading or writing store data.
+
+The Manus AI Copy Desk is intentionally narrow rather than a general chatbot. `server/routers/admin.ts` exposes `admin.ai.generateProductCopy` behind `writerProcedure`, loads the selected product from the store, and calls the existing `server/_core/llm.ts` helper with the explicit `gpt-6-luna` model, low reasoning effort, a small completion cap, and strict JSON schema output. The helper supports both legacy `max_tokens` and GPT-style `max_completion_tokens`. The server validates the structured response with Zod and returns only safe draft text to the browser.
+
+`client/src/components/admin/AICopyAdmin.tsx` renders the copy desk inside `AdminShell`. It never calls the Manus API directly. Generated copy is kept as draft state until the admin copies it or clicks the explicit apply action, which updates only the selected product description and details through the existing protected product mutation.
+
+The public `store.assistant` procedure uses the same server-only `gpt-6-luna` helper. It loads the current visible catalog and FAQs on each request, validates a Sinhala/English language choice, sends a compact factual context plus a short sanitized transcript, and returns plain text only in the selected language. An in-memory per-IP window limits public requests to eight per minute; failures return a generic WhatsApp fallback message. `client/src/components/store/StoreAssistant.tsx` replaces the old floating WhatsApp circle with a bot button, asks for Sinhala or English before showing the chat input, and then renders quick prompts plus a secondary WhatsApp action. The existing `showFloatWhatsApp` admin control gates the whole floating assistant so owners retain control.
+
+The private Admin Security center uses a `recoveryProcedure`-protected, read-only `admin.security.status` query. It returns only booleans and descriptive labels for security-service configuration, never secret values. The client reads existing ban and admin-audit procedures and refreshes them while the tab is active. It explicitly reports that suspicious request attempts are not persistently logged and that in-memory rate limits are not shared across instances. The 44 supplied ZIPs are independent repositories; none are copied into or executed by the web runtime.
+
+Google admin login is a separate, real OAuth 2.0 authorization-code flow at `/api/oauth/google/login` and `/api/oauth/google/callback`. The browser only navigates to the server endpoint; `GOOGLE_CLIENT_ID` is used to build the authorization URL and `GOOGLE_CLIENT_SECRET` remains server-side for the token exchange. A host-only, short-lived state cookie binds the callback to the initiating browser. The server requires a verified Google email, stores the identity as `google:<sub>`, creates the existing signed application session, and redirects to `/admin2010`; `resolveAdmin` continues to enforce the saved owner/admin/staff allowlist. Manus OAuth remains available as a second login option.
+
+
+Seasonal presentation is deliberately scoped to the hero and loading surfaces. `SeasonalOverlay` renders a small deterministic CSS particle set rather than a heavier runtime particle engine: hero mode uses 14 flakes on an approximately 18–24-second fall cycle and no wind layer; loading mode can add only a few wind lines. The generated Santa asset is served from durable public storage. The overlay is pointer-transparent and stacked behind hero content, while fixed sound and assistant controls use safe-area-aware offsets.
+
+
+## Visual system
+
+The public storefront, product/account routes, first-visit verification and loading surfaces, and `/admin2010` share a dark violet/magenta palette with readable muted text. Public routes inherit the global brand tokens and the saved store color can override them where supported; the admin theme adds its own violet gradients and motion. Keep interactions responsive and respect reduced-motion preferences.
